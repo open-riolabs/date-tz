@@ -1,4 +1,5 @@
 import { TzInfo, TzProvider } from "./interfaces";
+import { intlTimeZone } from "./timezone-names";
 import { TzExceptions } from "./tz-exceptions";
 
 const MS_PER_DAY = 86400000;
@@ -14,7 +15,9 @@ const MS_PER_DAY = 86400000;
  */
 export function intlOffsetMinutes(timestamp: number, timezone: string): number {
   const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: timezone, timeZoneName: 'longOffset', hour12: false,
+    // The runtime may only know the zone by an older name. One it does not
+    // know at all goes through as it is, for Intl to reject.
+    timeZone: intlTimeZone(timezone) ?? timezone, timeZoneName: 'longOffset', hour12: false,
     year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', second: '2-digit',
   }).formatToParts(timestamp);

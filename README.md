@@ -26,7 +26,7 @@ import { DateTz } from '@open-rlb/date-tz/date-tz';     // '.../date-tz.js' work
 ```
 
 Available subpaths: `date-tz`, `interfaces`, `tz-provider`, `tz-exceptions`, `tz-overrides`,
-`canonical-link`, `helpers`.
+`canonical-link`, `timezone-names`, `helpers`.
 
 ---
 
@@ -38,6 +38,20 @@ new DateTz(value: number, tz?: string)
 ```
 
 Accepts either an existing `IDateTz` object or a Unix timestamp (milliseconds) with an optional IANA timezone string. Defaults to `Etc/UTC` when no timezone is provided. Throws if the timezone is invalid.
+
+### Timezone names
+
+A date never carries a deprecated timezone name. The 70 names IANA has retired and MongoDB 8.3 rejects become canonical; every other valid name stays as you wrote it:
+
+```ts
+new DateTz(ts, 'Asia/Saigon').timezone;       // 'Asia/Ho_Chi_Minh'
+new DateTz(ts, 'Asia/Ho_Chi_Minh').timezone;  // 'Asia/Ho_Chi_Minh'
+new DateTz(ts, 'America/Montreal').timezone;  // 'America/Montreal': a link, but not a deprecated one
+```
+
+The result is the same in every runtime, whichever names its own timezone data uses. Where a runtime is too old to know a name (`Europe/Kyiv` dates from 2022), the library looks the zone up under its old name internally, and the date still carries the new one.
+
+`compare()` and `isComparable()` treat a deprecated name as its canonical one, so a date also compares with plain objects stored before the rename.
 
 Deprecated identifiers are resolved to the name the runtime supports, so `new DateTz(ts, 'US/Eastern')` and `DateTz.now('US/Eastern')` both report `America/New_York` and remain comparable.
 
@@ -287,7 +301,7 @@ Returns all recognised timezone identifiers, including deprecated aliases.
 
 ### `DateTz.supportedTimeZones(): string[]`
 
-Returns the canonical IANA timezone identifiers supported by the runtime.
+Returns the timezone identifiers the runtime lists, with deprecated names replaced by their canonical ones.
 
 ---
 

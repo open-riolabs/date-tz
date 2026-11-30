@@ -1,4 +1,4 @@
-import { canonicalLink, etc } from "./canonical-link";
+import { normalizeTimeZone } from "./timezone-names";
 
 /**
  * A fixed UTC offset that a zone observes over a span of time, registered
@@ -73,52 +73,17 @@ const MINUTES_PER_DAY = 1440;
 /** The widest instant a `Date` can represent, either side of the epoch. */
 const MAX_TIME_VALUE = 8.64e15;
 
-let listedZones: Set<string> | undefined;
-let linkForward: Map<string, string>;
-let linkReverse: Map<string, string>;
-
 /**
  * Resolves a timezone identifier to the one `DateTz` carries for it, so an
- * exception registered under an alias still matches the dates it is meant
- * for. The two disagree more often than it seems: a runtime may list
- * `Asia/Calcutta` but not `Asia/Kolkata`, and `DateTz` then reports the
- * former for both.
- *
- * This mirrors `DateTz`'s own resolution step for step. Calling into
- * `DateTz` instead would close an import cycle — dates depend on the
- * provider, which depends on this registry — so a test holds the two to the
- * same answer for every identifier the library knows.
+ * exception registered under a deprecated name still matches the dates it is
+ * meant for. Unlike a date, an exception has no default zone.
  *
  * @param timezone - The identifier to resolve.
  * @throws Error if the timezone is invalid.
  */
 function resolveTimezone(timezone: string): string {
   if (typeof timezone !== 'string' || !timezone) throw new Error(`Invalid timezone: ${timezone}`);
-  if (timezone === 'UTC') return 'Etc/UTC';
-
-  if (!listedZones) {
-    listedZones = new Set([...etc, ...Intl.supportedValuesOf('timeZone')]);
-    linkForward = new Map(Object.entries(canonicalLink));
-    linkReverse = new Map();
-    for (const [alias, canonical] of linkForward) {
-      if (!linkReverse.has(canonical)) linkReverse.set(canonical, alias);
-    }
-  }
-
-  if (listedZones.has(timezone)) return timezone;
-
-  const linked = linkForward.get(timezone);
-  if (linked && listedZones.has(linked)) return linked;
-
-  const alias = linkReverse.get(timezone);
-  if (alias && listedZones.has(alias)) return alias;
-
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: timezone });
-  } catch {
-    throw new Error(`Invalid timezone: ${timezone}`);
-  }
-  return timezone;
+  return normalizeTimeZone(timezone);
 }
 
 function isTimeValue(value: number): boolean {

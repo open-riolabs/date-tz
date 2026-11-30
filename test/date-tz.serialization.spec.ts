@@ -66,10 +66,7 @@ describe('the serialised form carries the offset and DST of its zone', () => {
     ['Asia/Kolkata', 'August', TS, 5 * HOUR + 30 * MINUTE, false],
     ['Asia/Kathmandu', 'August', TS, 5 * HOUR + 45 * MINUTE, false],
   ])('%s in %s', (timezone, _month, timestamp, timezoneOffset, isDst) => {
-    const d = new DateTz(timestamp, timezone);
-    // The identifier is the one the runtime supports: an ICU that still
-    // lists the old names turns Asia/Kolkata into Asia/Calcutta.
-    expect(wire(d)).toEqual({ timestamp, timezone: d.timezone, timezoneOffset, isDst });
+    expect(wire(new DateTz(timestamp, timezone))).toEqual({ timestamp, timezone, timezoneOffset, isDst });
   });
 });
 

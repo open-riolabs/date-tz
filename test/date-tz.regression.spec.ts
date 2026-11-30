@@ -163,8 +163,10 @@ describe('timezone identifiers are normalized everywhere', () => {
     expect(new DateTz(0, 'UTC').timezone).toBe('Etc/UTC');
   });
 
-  it('resolves Asia/Kashgar through its canonical link', () => {
-    expect(new DateTz(Date.UTC(2025, 0, 1), 'Asia/Kashgar').timezone).toBe('Asia/Urumqi');
+  it('keeps Asia/Kashgar, a link that is not deprecated', () => {
+    const d = new DateTz(Date.UTC(2025, 0, 1), 'Asia/Kashgar');
+    expect(d.timezone).toBe('Asia/Kashgar');
+    expect(d.timezoneOffset).toBe(6 * 3600000);
   });
 
   it('accepts every identifier reported by timezones()', () => {

@@ -1,6 +1,7 @@
 import { canonicalLink, etc } from "./canonical-link";
 import { getOffsetSeconds } from "./helpers";
 import { DateParts, IDateTz } from "./interfaces";
+import { canonicalTimeZone, normalizeTimeZone } from "./timezone-names";
 import { getTzProvider } from "./tz-provider";
 
 const MS_PER_MINUTE = 60000;
@@ -276,7 +277,7 @@ export class DateTz implements IDateTz {
   constructor(value: number | IDateTz, tz?: string) {
     const timestamp = typeof value === 'object' ? value.timestamp : value;
     const timezone = typeof value === 'object' ? value.timezone : tz;
-    this.timezone = DateTz.normalizeTimeZone(timezone);
+    this.timezone = normalizeTimeZone(timezone);
     this.timestamp = checkTimestamp(timestamp);
     // Resolved inline rather than through resolveOffset() so the compiler
     // sees every field assigned in the constructor.
@@ -305,11 +306,16 @@ export class DateTz implements IDateTz {
 
   /**
    * Checks if this DateTz instance is comparable with another.
+   *
+   * A deprecated name counts as its canonical one. Dates built here never
+   * carry one, but `other` can be a plain object read from storage, written
+   * when they still did.
+   *
    * @param other - The other DateTz instance to check.
    * @returns True if the timezones are the same, otherwise false.
    */
   isComparable(other: IDateTz): boolean {
-    return this.timezone === other.timezone;
+    return canonicalTimeZone(this.timezone) === canonicalTimeZone(other.timezone);
   }
 
   /**
@@ -459,7 +465,7 @@ export class DateTz implements IDateTz {
   cloneToTimezone(tz: string): DateTz {
     // Construct directly in the target zone so the constructor computes
     // the right timezoneOffset / isDst from the start.
-    return new DateTz(this.timestamp, DateTz.normalizeTimeZone(tz));
+    return new DateTz(this.timestamp, normalizeTimeZone(tz));
   }
 
   /**
@@ -472,7 +478,7 @@ export class DateTz implements IDateTz {
   setTimezone(tz: string): this {
     // Normalizing and re-resolving here is what handles transitions
     // (e.g. CET -> CEST): assigning the field directly does neither.
-    this.timezone = DateTz.normalizeTimeZone(tz);
+    this.timezone = normalizeTimeZone(tz);
     this.resolveOffset();
     return this;
   }
@@ -688,7 +694,7 @@ export class DateTz implements IDateTz {
 */
   static parse(dateString: string, pattern?: string, tz?: string): DateTz {
     if (!pattern) pattern = DateTz.defaultFormat;
-    tz = DateTz.normalizeTimeZone(tz);
+    tz = normalizeTimeZone(tz);
 
     const { regex, tokens } = DateTz.compilePattern(pattern);
 
@@ -804,7 +810,7 @@ export class DateTz implements IDateTz {
    * @returns A new DateTz instance representing the current date and time.
    */
   static now(tz?: string): DateTz {
-    return new DateTz(Date.now(), DateTz.normalizeTimeZone(tz));
+    return new DateTz(Date.now(), normalizeTimeZone(tz));
   }
 
   static timezones(): string[] {
@@ -822,67 +828,9 @@ export class DateTz implements IDateTz {
     if (!this._supportedTimezones) {
       this._supportedTimezones = Array.from(new Set([
         ...etc,
-        ...Intl.supportedValuesOf('timeZone')
+        ...Intl.supportedValuesOf('timeZone').map(canonicalTimeZone)
       ]));
     }
     return this._supportedTimezones;
-  }
-
-  private static _supportedSet: Set<string>;
-  private static _linkForward: Map<string, string>;
-  private static _linkReverse: Map<string, string>;
-  private static _intlAccepts = new Map<string, boolean>();
-
-  /**
-   * Resolves a timezone identifier to one the runtime actually supports,
-   * following canonical links in both directions. Every entry point goes
-   * through here, so two instances of the same zone always agree on the
-   * identifier and stay comparable.
-   * @param timezone - The identifier to resolve. Defaults to 'Etc/UTC'.
-   * @throws Error if the timezone cannot be resolved.
-   */
-  private static normalizeTimeZone(timezone?: string): string {
-    if (!timezone) return 'Etc/UTC';
-    if (timezone === 'UTC') return 'Etc/UTC';
-
-    if (!DateTz._supportedSet) {
-      DateTz._supportedSet = new Set(DateTz.supportedTimeZones());
-      DateTz._linkForward = new Map(Object.entries(canonicalLink));
-      DateTz._linkReverse = new Map();
-      for (const [alias, canonical] of DateTz._linkForward) {
-        if (!DateTz._linkReverse.has(canonical)) DateTz._linkReverse.set(canonical, alias);
-      }
-    }
-
-    if (DateTz._supportedSet.has(timezone)) return timezone;
-
-    const linked = DateTz._linkForward.get(timezone);
-    if (linked && DateTz._supportedSet.has(linked)) return linked;
-
-    const alias = DateTz._linkReverse.get(timezone);
-    if (alias && DateTz._supportedSet.has(alias)) return alias;
-
-    // Intl.supportedValuesOf omits several identifiers that
-    // Intl.DateTimeFormat still resolves (legacy links such as
-    // America/Fort_Wayne). Keep those rather than rejecting a zone the
-    // runtime can actually handle.
-    if (DateTz.intlAccepts(timezone)) return timezone;
-
-    throw new Error(`Invalid timezone: ${timezone}`);
-  }
-
-  /** Whether the runtime's Intl implementation resolves this identifier. */
-  private static intlAccepts(timezone: string): boolean {
-    let accepted = DateTz._intlAccepts.get(timezone);
-    if (accepted === undefined) {
-      try {
-        new Intl.DateTimeFormat('en-US', { timeZone: timezone });
-        accepted = true;
-      } catch {
-        accepted = false;
-      }
-      DateTz._intlAccepts.set(timezone, accepted);
-    }
-    return accepted;
   }
 }

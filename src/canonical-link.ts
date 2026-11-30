@@ -218,3 +218,27 @@ export const canonicalLink = {
   "US/Pacific": "America/Los_Angeles",
   "US/Samoa": "Pacific/Pago_Pago"
 };
+
+/**
+ * The identifiers among the links above that IANA has retired, which MongoDB
+ * 8.3 rejects: one of them in a date operator fails the whole pipeline with
+ * "unrecognized time zone identifier". A date never carries one of these.
+ *
+ * Links missing from this list, such as America/Nassau, are accepted and stay
+ * as they are. The list is static because the alternative, asking the runtime,
+ * is what used to bring these names back.
+ */
+export const deprecatedTimeZones: readonly string[] = [
+  "Africa/Asmera", "America/Argentina/ComodRivadavia", "America/Buenos_Aires", "America/Catamarca", "America/Cordoba",
+  "America/Fort_Wayne", "America/Godthab", "America/Indianapolis", "America/Jujuy", "America/Knox_IN",
+  "America/Louisville", "America/Mendoza", "America/Rosario", "Antarctica/South_Pole", "Asia/Ashkhabad",
+  "Asia/Calcutta", "Asia/Chungking", "Asia/Dacca", "Asia/Katmandu", "Asia/Macao", "Asia/Rangoon", "Asia/Saigon",
+  "Asia/Thimbu", "Asia/Ujung_Pandang", "Asia/Ulan_Bator", "Atlantic/Faeroe", "Australia/ACT", "Australia/LHI",
+  "Australia/NSW", "Australia/North", "Australia/Queensland", "Australia/South", "Australia/Tasmania",
+  "Australia/Victoria", "Australia/West", "Brazil/Acre", "Brazil/DeNoronha", "Brazil/East", "Brazil/West",
+  "Canada/Atlantic", "Canada/Central", "Canada/Eastern", "Canada/Mountain", "Canada/Newfoundland", "Canada/Pacific",
+  "Canada/Saskatchewan", "Canada/Yukon", "Chile/Continental", "Chile/EasterIsland", "Europe/Kiev", "Europe/Uzhgorod",
+  "Europe/Zaporozhye", "Mexico/BajaNorte", "Mexico/BajaSur", "Mexico/General", "Pacific/Enderbury", "Pacific/Ponape",
+  "Pacific/Truk", "US/Alaska", "US/Aleutian", "US/Arizona", "US/Central", "US/East-Indiana", "US/Eastern",
+  "US/Hawaii", "US/Indiana-Starke", "US/Michigan", "US/Mountain", "US/Pacific", "US/Samoa"
+];
